@@ -66,6 +66,9 @@ setup: bootstrap
 	@echo "==> Installing Remotion composer..."
 	cd remotion-composer && npm install
 	@echo ""
+	@echo "==> Installing Vercel AI Gateway bridge (AI SDK, pinned by its lockfile)..."
+	cd tools/_vercel_gateway && npm ci --no-audit --no-fund || echo "  [skip] Vercel AI Gateway bridge install failed — vercel_gateway_* tools stay unavailable"
+	@echo ""
 	@echo "==> Installing free offline TTS (Piper)..."
 	$(PIP) install piper-tts || echo "  [skip] piper-tts install failed — TTS will use cloud providers instead"
 	@echo ""
