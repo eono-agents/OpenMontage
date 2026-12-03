@@ -1,0 +1,16 @@
+{
+  "name": "openmontage-vercel-gateway",
+  "private": true,
+  "description": "Node CLI that drives the Vercel AI Gateway through the AI SDK for OpenMontage's vercel_gateway_* tools.",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "openmontage-vercel-gateway": "gateway.mjs"
+  },
+  "dependencies": {
+    "ai": "7.0.188"
+  }
+}

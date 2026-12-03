@@ -117,6 +117,7 @@ AZURE_SPEECH_REGION=         # Speech resource region, e.g. eastus
 FAL_KEY=                     # FLUX, Recraft, Kling, Veo, MiniMax video
 MINIMAX_API_KEY=             # MiniMax first-party image + MiniMax H3 video generation
 ATLASCLOUD_API_KEY=          # Atlas Cloud image/video gateway
+AI_GATEWAY_API_KEY=          # Vercel AI Gateway: video, images, speech, music (needs Node >= 22 + npm ci in tools/_vercel_gateway)
 
 # KLING OFFICIAL DIRECT API
 KLING_API_KEY=               # Official Kling video, image, TTS, avatar, lip sync
@@ -418,6 +419,74 @@ No subscription — pure pay-as-you-go, no minimum spend.
 The same key can also access ElevenLabs speech and music through fal.ai. Use
 `fal_elevenlabs_tts` when direct ElevenLabs credentials are unavailable, or
 select it through `tts_selector` with `preferred_provider: "fal.ai"`.
+
+---
+
+### Vercel AI Gateway — Video, Images, Speech and Music with One Key
+
+> **One key, four capabilities.** The Vercel AI Gateway routes one API key to
+> many vendors' models. OpenMontage reaches it through the Vercel AI SDK.
+
+**Tools unlocked:** `vercel_gateway_video`, `vercel_gateway_image`,
+`vercel_gateway_tts`, `vercel_gateway_music`
+**Env var:** `AI_GATEWAY_API_KEY`
+**Provider name:** `vercel_ai_gateway`
+**Skill:** `.agents/skills/vercel-ai-gateway/SKILL.md`
+
+#### Setup
+
+1. Create a key in the Vercel dashboard under **AI Gateway → API Keys**
+   ([docs](https://vercel.com/docs/ai-gateway)).
+2. Add it to `.env`: `AI_GATEWAY_API_KEY=your-key-here`
+3. Install Node.js >= 22, then install the pinned AI SDK once:
+   `cd tools/_vercel_gateway && npm ci` (`make setup` runs this step).
+
+The tools run `tools/_vercel_gateway/gateway.mjs`, a small Node CLI on the AI
+SDK (`ai` package, pinned by its lockfile). Nothing is installed at runtime.
+A tool shows as available only when the key is set, `node` is on PATH (or
+`OPENMONTAGE_NODE` points at it) and the SDK is installed.
+
+#### What each tool does
+
+| Tool | Main inputs | Models (examples) |
+|------|-------------|-------------------|
+| `vercel_gateway_video` | `prompt`, `model`, `first_frame_path`, `last_frame_path`, `reference_image_paths`, `duration`, `aspect_ratio`, `resolution`, `mode`, `generate_audio`, `provider_options` | `klingai/kling-v2.6-i2v`, `google/veo-3.1-fast-generate-001`, `bytedance/seedance-2.0-fast`, `alibaba/wan-v3.0-video` |
+| `vercel_gateway_image` | `prompt`, `model`, `reference_image_paths`, `mask_path`, `size`, `aspect_ratio`, `n` | `google/gemini-3.1-flash-image` (default), `bfl/flux-3-image-klein`, `bytedance/seedream-5.0-lite` |
+| `vercel_gateway_tts` | `text`, `model`, `voice`, `instructions`, `speed`, `language` | `google/gemini-3.8-flash-tts` (default, WAV), `elevenlabs/eleven-v3`, `openai/tts-1-hd` |
+| `vercel_gateway_music` | `prompt`, `duration_seconds`, `force_instrumental` | `elevenlabs/music-v2.5` |
+
+`{"operation": "list_models"}` on the video, image and TTS tools lists the
+gateway's current models with their capabilities and prices. Select the provider
+through the selectors with `preferred_provider: "vercel_ai_gateway"`, or call a
+tool by name.
+
+#### Pricing
+
+Pay-as-you-go on the Vercel account that owns the key. Each tool reads live
+prices from the public catalogue at `https://ai-gateway.vercel.sh/v1/models`
+(no key needed, cached per process) for `estimate_cost()` and `dry_run()`.
+After a call, `cost_usd` is the cost the gateway reported for images, speech
+and music; video keeps the catalogue estimate. Example catalogue prices on
+3 December 2026:
+
+| Model | Price |
+|-------|-------|
+| `bytedance/seedance-v1.0-pro-fast` (video) | $0.0097/s at 480p, $0.0206/s at 720p |
+| `klingai/kling-v2.6-i2v` (video) | $0.042/s std, $0.07/s pro, $0.14/s pro with audio |
+| `bfl/flux-3-image-klein` (image) | $0.009 per 1024x1024 image |
+| `google/gemini-3.1-flash-image` (image) | $0.067 per image |
+| `google/gemini-3.8-flash-tts` (speech) | audio output tokens, about $0.001 for a 6 s sentence |
+| `elevenlabs/music-v2.5` (music) | $0.0025 per second |
+
+Models billed in video tokens (Seedance 2.x) or image tokens (GPT Image) have
+no per-call catalogue price; their estimates report `quote_required`.
+
+#### Limits
+
+- Async video requests over 300 KB are refused. Local frames are re-encoded as
+  JPEG to fit; pass an `https://` URL to send a frame unchanged.
+- Gemini TTS ignores `speed`; direct the pace in `instructions`.
+- Multi-speaker dialogue is not wrapped yet; use `gemini_tts` for that.
 
 ---
 
