@@ -723,6 +723,7 @@ class TestCapabilityMetadata:
             "kling_official",
             "openai",
             "piper",
+            "vercel_ai_gateway",
         }
 
 
